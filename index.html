@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mini App — Help + Media → Telegram</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; background: #0d0d0d; color:#fff; font-family:"Segoe UI",sans-serif; overflow-x:hidden; }
+    body { max-width:480px; margin:0 auto; position:relative; transform: translateZ(0); }
+    * { -webkit-text-size-adjust: 100%; }
+
+    .ball { position:fixed; width:90px; height:90px; border-radius:50%; background: radial-gradient(circle, rgba(255,102,204,0.9), rgba(136,0,102,0.5)); filter: blur(18px); opacity:0.6; pointer-events:none; animation: float 6s infinite alternate ease-in-out; z-index:-1;}
+    .ball.white { background: radial-gradient(circle, rgba(255,255,255,0.9), rgba(150,150,255,0.4)); }
+    @keyframes float { from { transform: translate(-20px,-20px);} to { transform: translate(40px,40px);} }
+
+    nav { position:fixed; top:0; width:100%; padding:12px 0; display:flex; justify-content:center; gap:15px; background: rgba(0,0,0,0.65); backdrop-filter: blur(10px); z-index:50; opacity:0; transform: translateY(-20px); transition:1s ease; }
+    nav a {
+      padding:8px 16px; background:linear-gradient(#1a1a1a,#0a0a0a); border:1px solid #2e2e2e;
+      border-radius:12px; color:#4da3ff; font-weight:600; cursor:pointer; user-select:none;
+      box-shadow:0 3px 6px rgba(0,0,0,0.4), inset 0 0 6px rgba(80,150,255,0.3);
+      transition:0.25s;
+    }
+
+    #hello,#slideLeft {
+      text-align:center; margin-top:140px; opacity:0; transform:translateY(40px);
+      transition:1s ease; font-size:28px; font-weight:bold;
+    }
+
+    #chooseMsg {
+      margin-top:60px; text-align:center; opacity:0; font-size:50px; font-weight:900;
+      letter-spacing:1px; text-shadow:0 0 15px #fff, 0 0 30px #00eaff, 0 0 60px #00eaff;
+      transition:1s ease; animation: glowPulse 1.6s infinite alternate; pointer-events:none;
+    }
+
+    @keyframes glowPulse {
+      from { text-shadow: 0 0 12px #fff, 0 0 25px #00eaff; }
+      to   { text-shadow: 0 0 30px #fff, 0 0 60px #00eaff; }
+    }
+
+    .fadeUp { opacity:1 !important; transform:translateY(0) !important; }
+    .fadeCenter { opacity:1 !important; }
+
+    .screen {
+      display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+      background: transparent; text-align:center; padding-top:140px;
+      z-index:100; opacity:0; transform:translateY(25px); transition:0.35s ease;
+    }
+    .screen.show { display:block; opacity:1; transform:translateY(0); }
+
+    .innerFade { opacity:0; transform:translateY(15px); transition:0.5s ease; }
+    .innerFade.showInner { opacity:1; transform:translateY(0); }
+
+    .closeBtn {
+      position:absolute; top:20px; right:20px; font-size:32px; cursor:pointer;
+      color:#ff5c5c; font-weight:bold; user-select:none; transition:0.2s;
+      z-index:120;
+    }
+    .closeBtn:hover { transform:scale(1.2); color:#ff8080; text-shadow:0 0 12px #ff4d4d; }
+
+    .panel {
+      display:inline-block; background: rgba(0,0,0,0.75);
+      padding:18px; border-radius:12px; width:88%; max-width:420px;
+      text-align:center; box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+      z-index:110;
+    }
+
+    textarea#helpText {
+      width:80%; height:120px; margin-top:20px; border-radius:10px;
+      padding:12px; font-size:18px; border:none; outline:none;
+    }
+
+    .soc-btn {
+      display:block; margin:15px auto; padding:12px 20px; width:230px;
+      border:none; border-radius:10px; font-size:18px;
+      background:#4da3ff; color:white; cursor:pointer;
+    }
+
+    #mediaName { margin-top:10px; font-size:17px; color:#7CFFB2; text-shadow:0 0 6px #00ffaa; word-break:break-all; }
+
+    .ad-row { display:flex; gap:25px; padding:20px; justify-content:center; flex-wrap:wrap; }
+
+    #sendStatus { margin-top:12px; font-size:18px; color:#7CFFB2; text-shadow:0 0 6px #00ffaa; }
+  </style>
+</head>
+<body>
+
+  <!-- ФОНИ -->
+  <div class="ball" style="top:10%; left:10%"></div>
+  <div class="ball" style="top:40%; left:70%; animation-duration:7s"></div>
+  <div class="ball" style="top:70%; left:20%; animation-duration:5s"></div>
+  <div class="ball white" style="top:20%; left:50%; animation-duration:8s"></div>
+  <div class="ball white" style="top:60%; left:80%; animation-duration:9s"></div>
+  <div class="ball white" style="top:80%; left:30%; animation-duration:6s"></div>
+
+  <!-- МЕНЮ -->
+  <nav id="topmenu">
+    <a id="helpBtn">Хелпер</a>
+    <a id="socBtn">Соц сєті</a>
+    <a id="advertBtn">Рекламка</a>
+    <a id="stiksBtn">Stiks & Emoji</a>
+  </nav>
+
+  <div id="hello">Привіт! Це хелпер Арсєнія, без допомоги не буде перемоги!!!</div>
+  <div id="slideLeft">Вибери атрибут зверху</div>
+  <div id="chooseMsg">вибирай друже)</div>
+
+  <!-- ХЕЛПЕР -->
+  <div id="helpScreen" class="screen" aria-hidden="true">
+    <div class="closeBtn innerFade">✖</div>
+    <div class="panel innerFade">
+      <h2>Опиши що тобі треба:</h2>
+      <textarea id="helpText" placeholder="Напиши повідомлення..."></textarea>
+      <button class="soc-btn" id="addMediaBtn">Додати медіа</button>
+      <input type="file" id="mediaInput" accept="image/*,video/*,.pdf,.png,.jpg,.jpeg" style="display:none;">
+      <div id="mediaName"></div>
+      <button class="soc-btn" id="sendBtn">Відправити</button>
+      <div id="sendStatus"></div>
+    </div>
+  </div>
+
+  <!-- СОЦМЕРЕЖІ -->
+  <div id="socialsScreen" class="screen" aria-hidden="true">
+    <div class="closeBtn innerFade">✖</div>
+    <div class="panel innerFade">
+      <h2>Вибери соц сєть</h2>
+      <button class="soc-btn" id="tgkBtn">ТГК</button>
+      <button class="soc-btn" id="ttBtn">ТікТок</button>
+      <button class="soc-btn" id="instBtn">Instagram</button>
+      <button class="soc-btn" id="workBtn">Работи</button>
+    </div>
+  </div>
+
+  <!-- РЕКЛАМКА -->
+  <div id="advertScreen" class="screen" aria-hidden="true">
+    <div class="closeBtn innerFade">✖</div>
+    <div class="panel innerFade">
+      <h2>Рекламка</h2>
+      <div class="ad-row">
+        <div class="ad-card" id="virusAd">
+          <img src="https://th.bing.com/th/id/OIP.IfChKgjCf0Ou4YlrKkA2iQHaHZ?w=165" style="width:170px; height:170px; object-fit:contain; border-radius:12px;">
+          <div style="margin-top:10px; font-size:22px; font-weight:700; color:#7CFFB2;">Virus loves you 💚</div>
+        </div>
+        <div class="ad-card" id="gptAd">
+          <img src="https://th.bing.com/th/id/OIP.cDNdsxgbUNXf4dBv42q_JAHaEK?w=303" style="width:210px; height:130px; object-fit:cover; border-radius:15px;">
+          <div style="margin-top:10px; font-size:22px; font-weight:700; color:#4da3ff;">ChatGPT the best! 💙</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STIKS -->
+  <div id="stiksScreen" class="screen" aria-hidden="true">
+    <div class="closeBtn innerFade">✖</div>
+    <div class="panel innerFade">
+      <h2>Stiks & Emoji 🔥</h2>
+      <button class="soc-btn innerFade" id="stiksOpenBtn">Stiks</button>
+      <button class="soc-btn innerFade" id="emojiTgkBtn">emoji Арсєнія</button>
+    </div>
+  </div>
+
+<script>
+/* ------------------ ТВОЇ ДАНІ ------------------ */
+const BOT_TOKEN = "8534406612:AAGrBQCYbZQVtfNUV6tAN_bbhzSBwJk1uXk";
+const ADMIN_ID = "7817496595";
+
+/* ------------ ВІДПРАВКА ТЕКСТУ --------------- */
+async function sendText(msg) {
+  return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: ADMIN_ID,
+      text: msg
+    })
+  });
+}
+
+/* ------------ ВІДПРАВКА ФАЙЛУ ---------------- */
+async function sendFile(file) {
+  let form = new FormData();
+  form.append("chat_id", ADMIN_ID);
+  form.append("document", file);
+
+  return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, {
+    method: "POST",
+    body: form
+  });
+}
+
+/* ---------------- ОБРОБНИК ВІДПРАВКИ ---------------- */
+document.getElementById("sendBtn").addEventListener("click", async () => {
+  const status = document.getElementById("sendStatus");
+  const text = document.getElementById("helpText").value.trim();
+  const file = document.getElementById("mediaInput").files[0];
+
+  status.textContent = "⏳ Відправляю...";
+
+  try {
+
+    if (text) {
+      await sendText("✉ НОВА ЗАЯВКА:\n\n" + text);
+    }
+
+    if (file) {
+      await sendFile(file);
+    }
+
+    status.textContent = "✔ Успішно відправлено!";
+    document.getElementById("helpText").value = "";
+    document.getElementById("mediaInput").value = "";
+    document.getElementById("mediaName").textContent = "";
+
+  } catch (err) {
+    status.textContent = "❌ Помилка відправки!";
+  }
+
+});
+
+/* -------- решта твого коду (анімації, меню, кнопки) -------- */
+</script>
+
+</body>
+</html>
